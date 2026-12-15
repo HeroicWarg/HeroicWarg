@@ -20,13 +20,24 @@ To go back to your old launcher, choose it again in **Settings > Apps > Default 
 - Swipe up anywhere on the home screen, or tap **:::** at the bottom of the dock, to open the full app list.
 - Type part of an app's name to filter. Press Enter on the keyboard to open the top match.
 - Press Back to return to the home screen.
+- **Hold** anywhere on the home screen (or tap **[CFG]** in the app list, or type `config`) to open settings:
+  - Color theme: red, green, cyan, amber or purple.
+  - Effects: scan lines, text glow, boot sequence.
+  - Permissions: one place to grant default home app, location (for weather) and usage access (for screen time and processes).
+  - Hidden apps: tap an app to hide it from the app list.
+
+## Permissions it uses
+
+- **Location (approximate):** finds your city for the weather and location panels. Weather comes from the free Open-Meteo service.
+- **Usage access:** reads today's app usage for the screen time and system processes panels. Grant it in settings; it never leaves your phone.
+- **Internet / network state:** weather, and the Wi-Fi/data panel.
 
 ## Roadmap
 
-1. Project setup and first home screen (this version)
-2. Live panels: weather, ASCII code art, Wi-Fi/data, battery, location
-3. Screen time and recent-apps "system processes" (needs Usage Access)
-4. Settings, color themes and polish
+1. Project setup and first home screen (done)
+2. Live panels: weather, ASCII code art, Wi-Fi/data, battery, location (done)
+3. Screen time and recent-apps "system processes" (done)
+4. Settings, color themes, boot sequence and polish (done)
 
 ## Building on a computer (optional)
 

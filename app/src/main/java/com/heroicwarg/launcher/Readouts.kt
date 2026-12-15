@@ -19,8 +19,8 @@ data class HudData(
     val onRequestLocation: () -> Unit,
 )
 
-private val small = Hud.text(10.sp)
-private val dim = Hud.text(10.sp, Hud.RedDim)
+private val small get() = Hud.text(10.sp)
+private val dim get() = Hud.text(10.sp, Hud.RedDim)
 
 @Composable
 fun NetworkReadout(net: NetInfo?) {

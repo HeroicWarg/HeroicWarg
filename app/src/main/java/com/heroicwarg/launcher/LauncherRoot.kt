@@ -7,10 +7,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -56,24 +59,39 @@ import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
+private enum class Screen { BOOT, HOME, DRAWER, SETTINGS }
+
+/** The boot log plays once each time the launcher process starts, not on every return home. */
+private var bootShown = false
+
 @Composable
 fun LauncherRoot() {
-    var drawerOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    var locationGranted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        )
+    remember { Prefs.load(context) }
+    var screen by remember {
+        mutableStateOf(if (Prefs.bootSequence && !bootShown) Screen.BOOT else Screen.HOME)
     }
+    var locationGranted by remember { mutableStateOf(hasLocation(context)) }
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         locationGranted = it
     }
-    LaunchedEffect(Unit) {
-        if (!locationGranted) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    // Ask for location once the boot log has finished.
+    LaunchedEffect(screen == Screen.BOOT) {
+        if (screen != Screen.BOOT && !locationGranted) {
+            askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
     }
-    // Live data lives here so it survives opening and closing the app list.
-    val apps = remember { loadApps(context) }
+
+    // Each time you return to the launcher: refresh the app list and permission statuses.
+    var resumeTick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumeTick++
+        locationGranted = hasLocation(context)
+        onPauseOrDispose { }
+    }
+
+    // Live data lives here so it survives switching screens.
+    val apps = remember(resumeTick) { loadApps(context) }
     val data = HudData(
         usage = rememberUsage(apps),
         battery = rememberBattery(),
@@ -82,25 +100,41 @@ fun LauncherRoot() {
         locationGranted = locationGranted,
         onRequestLocation = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
     )
-    BackHandler(enabled = drawerOpen) { drawerOpen = false }
-    // On the home screen itself, Back does nothing (like any launcher).
-    BackHandler(enabled = !drawerOpen) { }
+    // Back returns to the home screen; on the home screen itself it does nothing.
+    BackHandler { if (screen != Screen.BOOT) screen = Screen.HOME }
 
     Box(
         Modifier
             .fillMaxSize()
             .background(Hud.Background)
-            .scanLines()
+            .then(if (Prefs.scanLines) Modifier.scanLines() else Modifier)
             .safeDrawingPadding()
             .padding(8.dp)
     ) {
-        if (drawerOpen) {
-            AppDrawer(onClose = { drawerOpen = false })
-        } else {
-            HomeScreen(data, onOpenDrawer = { drawerOpen = true })
+        when (screen) {
+            Screen.BOOT -> BootSequence(onDone = {
+                bootShown = true
+                screen = Screen.HOME
+            })
+            Screen.HOME -> HomeScreen(
+                data,
+                apps,
+                onOpenDrawer = { screen = Screen.DRAWER },
+                onOpenSettings = { screen = Screen.SETTINGS },
+            )
+            Screen.DRAWER -> AppDrawer(
+                apps.filterNot(Prefs::isHidden),
+                onClose = { screen = Screen.HOME },
+                onOpenSettings = { screen = Screen.SETTINGS },
+            )
+            Screen.SETTINGS -> SettingsScreen(apps, data, resumeTick, onClose = { screen = Screen.HOME })
         }
     }
 }
+
+private fun hasLocation(context: android.content.Context) =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
 
 /** Faint horizontal lines over everything for a CRT feel. */
 private fun Modifier.scanLines() = drawWithContent {
@@ -123,12 +157,14 @@ private fun rememberNow(): LocalDateTime {
     return now
 }
 
-/**
- * The home screen, following the sketched layout. Panels marked "step 2/3"
- * are placeholders that later steps fill in.
- */
+/** The home screen, following the sketched layout. Hold anywhere to open settings. */
 @Composable
-private fun HomeScreen(data: HudData, onOpenDrawer: () -> Unit) {
+private fun HomeScreen(
+    data: HudData,
+    apps: List<AppEntry>,
+    onOpenDrawer: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     val now = rememberNow()
     Column(
         Modifier
@@ -137,6 +173,9 @@ private fun HomeScreen(data: HudData, onOpenDrawer: () -> Unit) {
                 detectVerticalDragGestures { _, dragAmount ->
                     if (dragAmount < -30) onOpenDrawer()
                 }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onLongPress = { onOpenSettings() })
             }
     ) {
         // Top bar: Date | Time | Weather
@@ -187,12 +226,12 @@ private fun HomeScreen(data: HudData, onOpenDrawer: () -> Unit) {
             }
             Spacer(Modifier.width(6.dp))
             // Right-edge strip: favorite apps dock
-            FavoritesDock(onOpenDrawer, Modifier.width(48.dp).fillMaxHeight())
+            FavoritesDock(apps, onOpenDrawer, Modifier.width(48.dp).fillMaxHeight())
         }
 
         Spacer(Modifier.height(6.dp))
         Text(
-            "^ swipe up or tap ::: for all apps",
+            "^ swipe up: all apps  //  hold: config",
             style = Hud.text(10.sp, Hud.RedDim),
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
@@ -201,9 +240,8 @@ private fun HomeScreen(data: HudData, onOpenDrawer: () -> Unit) {
 
 /** The right-edge dock: one tag per favorite app, then a button for all apps. */
 @Composable
-private fun FavoritesDock(onOpenDrawer: () -> Unit, modifier: Modifier = Modifier) {
+private fun FavoritesDock(apps: List<AppEntry>, onOpenDrawer: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val apps = remember { loadApps(context) }
     val resolved = remember(apps) { FAVORITES.map { it to resolveFavorite(it, apps) } }
     val iconPx = with(LocalDensity.current) { 34.dp.roundToPx() }
     Column(
@@ -247,9 +285,8 @@ private fun FavoritesDock(onOpenDrawer: () -> Unit, modifier: Modifier = Modifie
 
 /** Terminal-style app list: type to filter, Enter launches the top match. */
 @Composable
-private fun AppDrawer(onClose: () -> Unit) {
+private fun AppDrawer(apps: List<AppEntry>, onClose: () -> Unit, onOpenSettings: () -> Unit) {
     val context = LocalContext.current
-    val apps = remember { loadApps(context) }
     var query by remember { mutableStateOf("") }
     val matches = apps.filter { it.label.contains(query, ignoreCase = true) }
     val focus = remember { FocusRequester() }
@@ -258,6 +295,12 @@ private fun AppDrawer(onClose: () -> Unit) {
     fun open(app: AppEntry) {
         launchApp(context, app)
         onClose()
+    }
+
+    fun submit() {
+        // Typing "config" or "settings" opens the launcher settings.
+        if (query.trim().lowercase() in setOf("config", "settings")) onOpenSettings()
+        else matches.firstOrNull()?.let(::open)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -273,8 +316,13 @@ private fun AppDrawer(onClose: () -> Unit) {
                 textStyle = Hud.text(13.sp),
                 cursorBrush = SolidColor(Hud.Red),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { matches.firstOrNull()?.let(::open) }),
+                keyboardActions = KeyboardActions(onGo = { submit() }),
                 modifier = Modifier.weight(1f).focusRequester(focus),
+            )
+            Text(
+                "[CFG]",
+                style = Hud.text(12.sp, bold = true),
+                modifier = Modifier.clickable(onClick = onOpenSettings).padding(start = 6.dp),
             )
         }
         Text(

@@ -1,6 +1,12 @@
 package com.heroicwarg.launcher
 
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,6 +59,27 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun LauncherRoot() {
     var drawerOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var locationGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        locationGranted = it
+    }
+    LaunchedEffect(Unit) {
+        if (!locationGranted) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+    // Live data lives here so it survives opening and closing the app list.
+    val data = HudData(
+        battery = rememberBattery(),
+        net = rememberNetwork(),
+        env = rememberEnvironment(locationGranted),
+        locationGranted = locationGranted,
+        onRequestLocation = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
+    )
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
     // On the home screen itself, Back does nothing (like any launcher).
     BackHandler(enabled = !drawerOpen) { }
@@ -68,7 +95,7 @@ fun LauncherRoot() {
         if (drawerOpen) {
             AppDrawer(onClose = { drawerOpen = false })
         } else {
-            HomeScreen(onOpenDrawer = { drawerOpen = true })
+            HomeScreen(data, onOpenDrawer = { drawerOpen = true })
         }
     }
 }
@@ -99,7 +126,7 @@ private fun rememberNow(): LocalDateTime {
  * are placeholders that later steps fill in.
  */
 @Composable
-private fun HomeScreen(onOpenDrawer: () -> Unit) {
+private fun HomeScreen(data: HudData, onOpenDrawer: () -> Unit) {
     val now = rememberNow()
     Column(
         Modifier
@@ -118,7 +145,12 @@ private fun HomeScreen(onOpenDrawer: () -> Unit) {
         ) {
             Text(now.format(DateTimeFormatter.ofPattern("EEE dd MMM")).uppercase(), style = Hud.text(13.sp))
             Text(now.format(DateTimeFormatter.ofPattern("HH:mm:ss")), style = Hud.text(24.sp, bold = true))
-            Text("WX --°", style = Hud.text(13.sp))
+            val env = data.env
+            Text(
+                if (env?.tempC != null) "${env.tempC.roundToInt()}°C ${env.weather}" else "WX --",
+                style = Hud.text(12.sp),
+                maxLines = 1,
+            )
         }
         Spacer(Modifier.height(6.dp))
 
@@ -126,7 +158,7 @@ private fun HomeScreen(onOpenDrawer: () -> Unit) {
             // Main column
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 HudPanel("Code art", Modifier.weight(1.2f).fillMaxWidth()) {
-                    Text(PLACEHOLDER_ART, style = Hud.text(9.sp))
+                    CodeArt()
                 }
                 Spacer(Modifier.height(6.dp))
                 HudPanel("System processes", Modifier.weight(1f).fillMaxWidth()) {
@@ -140,13 +172,13 @@ private fun HomeScreen(onOpenDrawer: () -> Unit) {
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         HudPanel("Wi-Fi / data", Modifier.weight(1f).fillMaxWidth()) {
-                            Text("[step 2]", style = Hud.text(11.sp, Hud.RedDim))
+                            NetworkReadout(data.net)
                         }
                         HudPanel("Battery", Modifier.weight(1f).fillMaxWidth()) {
-                            Text("[step 2]", style = Hud.text(11.sp, Hud.RedDim))
+                            BatteryReadout(data.battery)
                         }
                         HudPanel("Location", Modifier.weight(1f).fillMaxWidth()) {
-                            Text("[step 2]", style = Hud.text(11.sp, Hud.RedDim))
+                            LocationReadout(data)
                         }
                     }
                 }
@@ -262,17 +294,3 @@ private fun AppDrawer(onClose: () -> Unit) {
         }
     }
 }
-
-private val PLACEHOLDER_ART = """
-      .-""-.
-     / .--. \
-    / /    \ \
-    | |    | |
-    | |.-""-.|
-   ///`.::::.`\
-  ||| ::/  \:: ;
-  ||; ::\__/:: ;
-   \\\ '::::' /
-    `=':-..-'`
-   [ CODE ART :: STEP 2 ]
-""".trimIndent()

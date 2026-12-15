@@ -73,7 +73,9 @@ fun LauncherRoot() {
         if (!locationGranted) askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
     }
     // Live data lives here so it survives opening and closing the app list.
+    val apps = remember { loadApps(context) }
     val data = HudData(
+        usage = rememberUsage(apps),
         battery = rememberBattery(),
         net = rememberNetwork(),
         env = rememberEnvironment(locationGranted),
@@ -162,12 +164,12 @@ private fun HomeScreen(data: HudData, onOpenDrawer: () -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
                 HudPanel("System processes", Modifier.weight(1f).fillMaxWidth()) {
-                    Text("> awaiting usage access... [step 3]", style = Hud.text(11.sp, Hud.RedDim))
+                    ProcessesReadout(data.usage)
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     HudPanel("Screen time", Modifier.weight(1f).fillMaxHeight()) {
-                        Text("[step 3]", style = Hud.text(11.sp, Hud.RedDim))
+                        ScreenTimeReadout(data.usage)
                     }
                     Spacer(Modifier.width(6.dp))
                     Column(Modifier.weight(1f).fillMaxHeight()) {

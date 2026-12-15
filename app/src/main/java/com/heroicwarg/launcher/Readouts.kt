@@ -11,6 +11,7 @@ import kotlin.math.abs
 
 /** Everything the home screen panels show, gathered in one place. */
 data class HudData(
+    val usage: UsageInfo?,
     val battery: BatteryInfo?,
     val net: NetInfo?,
     val env: EnvInfo?,

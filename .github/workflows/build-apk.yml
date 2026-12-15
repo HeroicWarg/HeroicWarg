@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +29,22 @@ jobs:
         with:
           name: HeroicWarg-launcher-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # On every push to the default branch, refresh the rolling "latest"
+      # release so the phone can download the APK from one fixed link:
+      # https://github.com/HeroicWarg/HeroicWarg/releases/download/latest/HeroicWarg-launcher.apk
+      - name: Publish to the "latest" release
+        if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk HeroicWarg-launcher.apk
+          git tag -f latest
+          git push -f origin refs/tags/latest
+          NOTES="Latest build of the HeroicWarg launcher from commit ${GITHUB_SHA::7}. Tap HeroicWarg-launcher.apk below on your phone to download and install it."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --title "HeroicWarg launcher (latest build)" --notes "$NOTES"
+          else
+            gh release create latest --title "HeroicWarg launcher (latest build)" --notes "$NOTES" --latest
+          fi
+          gh release upload latest HeroicWarg-launcher.apk --clobber

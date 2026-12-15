@@ -6,9 +6,11 @@ Built with Kotlin and Jetpack Compose. Works on Android 10 and newer, made for a
 
 ## Install on your phone (no Android Studio needed)
 
-1. Open the repository's **Actions** tab on GitHub and click the latest green **Build APK** run.
-2. Scroll to **Artifacts** and download **HeroicWarg-launcher-apk**. It downloads as a `.zip`.
-3. On your phone, open the zip and tap `app-debug.apk`. If Android asks, allow your browser or file manager to **install unknown apps**.
+1. On your phone, tap this link: **[Download HeroicWarg-launcher.apk](https://github.com/HeroicWarg/HeroicWarg/releases/download/latest/HeroicWarg-launcher.apk)**.
+   It is always the newest build, and needs no GitHub sign-in.
+2. Open the downloaded file. If Android asks, allow your browser to **install unknown apps**, then tap **Install**.
+   Later builds install over the old one with the same link, and your settings are kept.
+3. (Older builds from the Actions tab were signed with a different key. If Android says "App not installed", uninstall HeroicWarg once and install again.)
 4. Press the Home button. Android asks which home app to use: pick **HeroicWarg** and choose **Always**.
    If it doesn't ask, go to **Settings > Apps > Default apps > Home app** and pick HeroicWarg.
 

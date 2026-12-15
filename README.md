@@ -16,7 +16,7 @@ To go back to your old launcher, choose it again in **Settings > Apps > Default 
 
 ## Using it
 
-- The right-edge strip is your favorites dock: CL Claude, GM Gemini, IG Instagram, IS InShot, DU Duolingo/Duo, WA WhatsApp, WL Wallet, GP GPay. Dim tags mean that app is not installed.
+- The right-edge strip is your favorites dock (Claude, Gemini, Instagram, InShot, Duolingo/Duo, WhatsApp, Wallet, GPay), shown with their app icons. A dim two-letter tag means that app is not installed.
 - Swipe up anywhere on the home screen, or tap **:::** at the bottom of the dock, to open the full app list.
 - Type part of an app's name to filter. Press Enter on the keyboard to open the top match.
 - Press Back to return to the home screen.

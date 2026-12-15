@@ -1,6 +1,7 @@
 package com.heroicwarg.launcher
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -37,8 +39,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -167,6 +171,7 @@ private fun FavoritesDock(onOpenDrawer: () -> Unit, modifier: Modifier = Modifie
     val context = LocalContext.current
     val apps = remember { loadApps(context) }
     val resolved = remember(apps) { FAVORITES.map { it to resolveFavorite(it, apps) } }
+    val iconPx = with(LocalDensity.current) { 34.dp.roundToPx() }
     Column(
         modifier.border(1.dp, Hud.RedDim),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -180,10 +185,17 @@ private fun FavoritesDock(onOpenDrawer: () -> Unit, modifier: Modifier = Modifie
                     .clickable(enabled = app != null) { app?.let { launchApp(context, it) } },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    fav.tag,
-                    style = Hud.text(15.sp, if (app != null) Hud.Red else Hud.RedFaint, bold = true),
-                )
+                val icon = remember(app) { app?.let { loadIcon(context, it, iconPx) } }
+                if (icon != null) {
+                    Image(
+                        bitmap = icon.asImageBitmap(),
+                        contentDescription = app?.label,
+                        modifier = Modifier.size(34.dp),
+                    )
+                } else {
+                    // Not installed (or no icon): show the dim two-letter tag instead.
+                    Text(fav.tag, style = Hud.text(15.sp, Hud.RedFaint, bold = true))
+                }
             }
         }
         Box(

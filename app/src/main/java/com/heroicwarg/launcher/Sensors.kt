@@ -133,7 +133,8 @@ fun rememberEnvironment(locationGranted: Boolean): EnvInfo? {
         while (true) {
             val loc = currentLocation(context)
             if (loc != null) {
-                val place = cityName(context, loc.latitude, loc.longitude)
+                // Keep the last known city name if the lookup fails this time.
+                val place = cityName(context, loc.latitude, loc.longitude) ?: LiveCache.env?.place
                 val wx = fetchWeather(loc.latitude, loc.longitude)
                 value = EnvInfo(loc.latitude, loc.longitude, place, wx?.first, wx?.second)
                 LiveCache.env = value

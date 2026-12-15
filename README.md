@@ -16,7 +16,8 @@ To go back to your old launcher, choose it again in **Settings > Apps > Default 
 
 ## Using it
 
-- Swipe up anywhere on the home screen, or tap the **APPS** strip, to open the app list.
+- The right-edge strip is your favorites dock: CL Claude, GM Gemini, IG Instagram, IS InShot, DU Duolingo/Duo, WA WhatsApp, WL Wallet, GP GPay. Dim tags mean that app is not installed.
+- Swipe up anywhere on the home screen, or tap **:::** at the bottom of the dock, to open the full app list.
 - Type part of an app's name to filter. Press Enter on the keyboard to open the top match.
 - Press Back to return to the home screen.
 
@@ -25,7 +26,7 @@ To go back to your old launcher, choose it again in **Settings > Apps > Default 
 1. Project setup and first home screen (this version)
 2. Live panels: weather, ASCII code art, Wi-Fi/data, battery, location
 3. Screen time and recent-apps "system processes" (needs Usage Access)
-4. Right-edge strip, settings, color themes and polish
+4. Settings, color themes and polish
 
 ## Building on a computer (optional)
 

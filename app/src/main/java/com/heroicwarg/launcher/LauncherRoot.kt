@@ -148,26 +148,54 @@ private fun HomeScreen(onOpenDrawer: () -> Unit) {
                 }
             }
             Spacer(Modifier.width(6.dp))
-            // Right-edge strip (purpose to be decided; opens the app list for now)
-            Column(
-                Modifier
-                    .width(44.dp)
-                    .fillMaxHeight()
-                    .border(1.dp, Hud.RedDim)
-                    .clickable(onClick = onOpenDrawer),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                "APPS".forEach { Text(it.toString(), style = Hud.text(16.sp, bold = true)) }
-            }
+            // Right-edge strip: favorite apps dock
+            FavoritesDock(onOpenDrawer, Modifier.width(48.dp).fillMaxHeight())
         }
 
         Spacer(Modifier.height(6.dp))
         Text(
-            "^ swipe up or tap APPS for app list",
+            "^ swipe up or tap ::: for all apps",
             style = Hud.text(10.sp, Hud.RedDim),
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
+    }
+}
+
+/** The right-edge dock: one tag per favorite app, then a button for all apps. */
+@Composable
+private fun FavoritesDock(onOpenDrawer: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val apps = remember { loadApps(context) }
+    val resolved = remember(apps) { FAVORITES.map { it to resolveFavorite(it, apps) } }
+    Column(
+        modifier.border(1.dp, Hud.RedDim),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        resolved.forEach { (fav, app) ->
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clickable(enabled = app != null) { app?.let { launchApp(context, it) } },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    fav.tag,
+                    style = Hud.text(15.sp, if (app != null) Hud.Red else Hud.RedFaint, bold = true),
+                )
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .border(1.dp, Hud.Red)
+                .clickable(onClick = onOpenDrawer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(":::", style = Hud.text(15.sp, bold = true))
+        }
     }
 }
 

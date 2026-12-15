@@ -27,10 +27,10 @@ object Prefs {
         hidden = p.getStringSet("hidden", emptySet())!!.toSet()
     }
 
-    fun setTheme(t: HudTheme) { Hud.theme = t; sp?.edit()?.putString("theme", t.name)?.apply() }
-    fun setGlow(on: Boolean) { Hud.glow = on; sp?.edit()?.putBoolean("glow", on)?.apply() }
-    fun setScanLines(on: Boolean) { scanLines = on; sp?.edit()?.putBoolean("scanLines", on)?.apply() }
-    fun setBootSequence(on: Boolean) { bootSequence = on; sp?.edit()?.putBoolean("boot", on)?.apply() }
+    fun saveTheme(t: HudTheme) { Hud.theme = t; sp?.edit()?.putString("theme", t.name)?.apply() }
+    fun saveGlow(on: Boolean) { Hud.glow = on; sp?.edit()?.putBoolean("glow", on)?.apply() }
+    fun saveScanLines(on: Boolean) { scanLines = on; sp?.edit()?.putBoolean("scanLines", on)?.apply() }
+    fun saveBootSequence(on: Boolean) { bootSequence = on; sp?.edit()?.putBoolean("boot", on)?.apply() }
 
     fun toggleHidden(app: AppEntry) {
         val key = app.packageName + "/" + app.activityName

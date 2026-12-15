@@ -63,7 +63,7 @@ fun SettingsScreen(
                 HudTheme.entries.forEach { t ->
                     Column(
                         Modifier
-                            .clickable { Prefs.setTheme(t) }
+                            .clickable { Prefs.saveTheme(t) }
                             .padding(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -81,9 +81,9 @@ fun SettingsScreen(
         }
 
         item { Section("Effects") }
-        item { Toggle("Scan lines", Prefs.scanLines) { Prefs.setScanLines(!Prefs.scanLines) } }
-        item { Toggle("Text glow", Hud.glow) { Prefs.setGlow(!Hud.glow) } }
-        item { Toggle("Boot sequence on start", Prefs.bootSequence) { Prefs.setBootSequence(!Prefs.bootSequence) } }
+        item { Toggle("Scan lines", Prefs.scanLines) { Prefs.saveScanLines(!Prefs.scanLines) } }
+        item { Toggle("Text glow", Hud.glow) { Prefs.saveGlow(!Hud.glow) } }
+        item { Toggle("Boot sequence on start", Prefs.bootSequence) { Prefs.saveBootSequence(!Prefs.bootSequence) } }
 
         item { Section("Permissions") }
         item {

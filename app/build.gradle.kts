@@ -16,7 +16,21 @@ android {
         versionName = "0.1.0"
     }
 
+    // A fixed debug key, so each new build installs over the last one
+    // instead of failing with "App not installed" (package conflicts).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }

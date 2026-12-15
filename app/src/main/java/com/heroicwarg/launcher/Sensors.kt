@@ -29,6 +29,18 @@ import java.net.URL
 import java.util.Locale
 import kotlin.coroutines.resume
 
+/**
+ * Last readings, kept for as long as the launcher process lives, so panels show
+ * real values immediately when the screen is rebuilt instead of "SCANNING...".
+ */
+object LiveCache {
+    var battery: BatteryInfo? = null
+    var net: NetInfo? = null
+    var env: EnvInfo? = null
+    var envAt: Long = 0L
+    var usage: UsageInfo? = null
+}
+
 // ---------- Battery ----------
 
 data class BatteryInfo(val percent: Int, val charging: Boolean, val tempC: Float)
@@ -36,7 +48,7 @@ data class BatteryInfo(val percent: Int, val charging: Boolean, val tempC: Float
 @Composable
 fun rememberBattery(): BatteryInfo? {
     val context = LocalContext.current
-    val info by produceState<BatteryInfo?>(null) {
+    val info by produceState(LiveCache.battery) {
         while (true) {
             // ACTION_BATTERY_CHANGED is "sticky": registering with a null receiver
             // just returns the latest battery state.
@@ -51,6 +63,7 @@ fun rememberBattery(): BatteryInfo? {
                         status == BatteryManager.BATTERY_STATUS_FULL,
                     tempC = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10f,
                 )
+                LiveCache.battery = value
             }
             delay(10_000)
         }
@@ -65,14 +78,17 @@ data class NetInfo(val kind: String, val carrier: String?, val downKBs: Long, va
 @Composable
 fun rememberNetwork(): NetInfo? {
     val context = LocalContext.current
-    val info by produceState<NetInfo?>(null) {
+    val info by produceState(LiveCache.net) {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val tm = context.getSystemService(TelephonyManager::class.java)
         var lastRx = TrafficStats.getTotalRxBytes()
         var lastTx = TrafficStats.getTotalTxBytes()
         val stepMs = 2000L
+        var first = true
         while (true) {
-            delay(stepMs)
+            // First reading right away (speeds read 0 until the next one).
+            if (!first) delay(stepMs)
+            first = false
             val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
             val kind = when {
                 caps == null -> "OFFLINE"
@@ -89,6 +105,7 @@ fun rememberNetwork(): NetInfo? {
             lastTx = tx
             val carrier = tm?.networkOperatorName?.takeIf { it.isNotBlank() }
             value = NetInfo(kind, carrier, down, up)
+            LiveCache.net = value
         }
     }
     return info
@@ -108,14 +125,19 @@ data class EnvInfo(
 @Composable
 fun rememberEnvironment(locationGranted: Boolean): EnvInfo? {
     val context = LocalContext.current
-    val info by produceState<EnvInfo?>(null, locationGranted) {
+    val info by produceState(LiveCache.env, locationGranted) {
         if (!locationGranted) return@produceState
+        // Reuse a recent reading instead of fetching again right away.
+        val age = System.currentTimeMillis() - LiveCache.envAt
+        if (LiveCache.env != null && age < 15 * 60_000L) delay(15 * 60_000L - age)
         while (true) {
             val loc = currentLocation(context)
             if (loc != null) {
                 val place = cityName(context, loc.latitude, loc.longitude)
                 val wx = fetchWeather(loc.latitude, loc.longitude)
                 value = EnvInfo(loc.latitude, loc.longitude, place, wx?.first, wx?.second)
+                LiveCache.env = value
+                LiveCache.envAt = System.currentTimeMillis()
             }
             delay(if (loc == null) 60_000 else 15 * 60_000L)
         }

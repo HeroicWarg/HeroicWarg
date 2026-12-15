@@ -48,11 +48,12 @@ fun openUsageAccessSettings(context: Context) {
 @Composable
 fun rememberUsage(apps: List<AppEntry>): UsageInfo? {
     val context = LocalContext.current
-    val info by produceState<UsageInfo?>(null, apps) {
+    val info by produceState(LiveCache.usage, apps) {
         val labels = apps.associate { it.packageName to it.label }
         while (true) {
             if (hasUsageAccess(context)) {
                 value = withContext(Dispatchers.IO) { readToday(context, labels) }
+                LiveCache.usage = value
                 delay(30_000)
             } else {
                 value = null
@@ -106,5 +107,9 @@ private fun readToday(context: Context, labels: Map<String, String>): UsageInfo 
 
 fun formatDuration(ms: Long): String {
     val min = ms / 60_000
-    return if (min >= 60) "${min / 60}h ${min % 60}m" else "${min}m"
+    return when {
+        min >= 60 -> "${min / 60}h ${min % 60}m"
+        min >= 1 -> "${min}m"
+        else -> "${ms / 1000}s"
+    }
 }

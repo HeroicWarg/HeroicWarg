@@ -43,7 +43,7 @@ fun CodeArt(modifier: Modifier = Modifier) {
     ) {
         Text(
             text = art.take(shown) + if (shown < art.length) "█" else "",
-            style = Hud.text(9.sp).copy(lineHeight = 10.sp),
+            style = Hud.text(12.sp).copy(lineHeight = 14.sp),
             softWrap = false,
             overflow = TextOverflow.Clip,
         )

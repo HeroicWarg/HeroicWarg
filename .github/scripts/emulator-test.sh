@@ -27,7 +27,7 @@ adb shell monkey -p com.android.chrome -c android.intent.category.LAUNCHER 1 >/d
 adb shell am force-stop $PKG
 
 adb shell am start -n $PKG/.MainActivity
-sleep 0.8; shot 01-boot
+sleep 1.5; shot 01-boot
 sleep 12; shot 02-home
 sleep 20; shot 03-home-later
 
